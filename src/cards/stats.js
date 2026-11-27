@@ -219,6 +219,7 @@ const renderStatsCard = (stats, options = {}) => {
     name,
     totalStars,
     totalCommits,
+    totalCommitsCurrentYear,
     totalIssues,
     totalPRs,
     totalPRsMerged,
@@ -238,6 +239,7 @@ const renderStatsCard = (stats, options = {}) => {
     hide_rank = false,
     include_all_commits = false,
     commits_year,
+    commits_current_year,
     line_height = 25,
     title_color,
     ring_color,
@@ -298,6 +300,16 @@ const renderStatsCard = (stats, options = {}) => {
     value: totalCommits,
     id: "commits",
   };
+
+  if (commits_current_year) {
+    STATS.commits_current_year = {
+      icon: icons.commits,
+      label: `${i18n.t("statcard.commits")} in ${commits_current_year}`,
+      value: totalCommitsCurrentYear,
+      id: "commits_current_year",
+    };
+  }
+
   STATS.prs = {
     icon: icons.prs,
     label: i18n.t("statcard.prs"),

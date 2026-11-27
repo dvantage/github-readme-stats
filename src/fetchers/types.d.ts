@@ -31,6 +31,7 @@ export type StatsData = {
   mergedPRsPercentage: number;
   totalReviews: number;
   totalCommits: number;
+  totalCommitsCurrentYear: number;
   totalIssues: number;
   totalStars: number;
   totalDiscussionsStarted: number;

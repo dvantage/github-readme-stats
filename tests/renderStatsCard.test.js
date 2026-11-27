@@ -123,6 +123,25 @@ describe("Test renderStatsCard", () => {
     expect(queryByTestId(document.body, "prs_merged_percentage")).toBeDefined();
   });
 
+  it("should show commits of the current year after total commits", () => {
+    document.body.innerHTML = renderStatsCard(stats);
+    expect(queryByTestId(document.body, "commits_current_year")).toBeNull();
+
+    document.body.innerHTML = renderStatsCard(
+      { ...stats, totalCommitsCurrentYear: 150 },
+      { commits_current_year: 2026 },
+    );
+
+    expect(getByTestId(document.body, "commits_current_year").textContent).toBe(
+      "150",
+    );
+    expect(
+      document.querySelector(
+        'g[transform="translate(0, 50)"]>.stagger>.stat.bold',
+      ).textContent,
+    ).toBe("Total Commits in 2026:");
+  });
+
   it("should hide_rank", () => {
     document.body.innerHTML = renderStatsCard(stats, { hide_rank: true });
 

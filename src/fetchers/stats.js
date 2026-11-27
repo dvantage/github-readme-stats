@@ -19,7 +19,6 @@ dotenv.config();
 // GraphQL queries.
 const GRAPHQL_REPOS_FIELD = `
   repositories(first: 100, ownerAffiliations: OWNER, orderBy: {direction: DESC, field: STARGAZERS}, after: $after) {
-    totalCount
     nodes {
       name
       stargazers {
@@ -42,11 +41,14 @@ const GRAPHQL_REPOS_QUERY = `
 `;
 
 const GRAPHQL_STATS_QUERY = `
-  query userInfo($login: String!, $after: String, $includeMergedPullRequests: Boolean!, $includeDiscussions: Boolean!, $includeDiscussionsAnswers: Boolean!, $startTime: DateTime = null) {
+  query userInfo($login: String!, $after: String, $includeMergedPullRequests: Boolean!, $includeDiscussions: Boolean!, $includeDiscussionsAnswers: Boolean!, $startTime: DateTime = null, $includeCommitsCurrentYear: Boolean!, $currentYearStartTime: DateTime = null) {
     user(login: $login) {
       name
       login
       commits: contributionsCollection (from: $startTime) {
+        totalCommitContributions,
+      }
+      commitsCurrentYear: contributionsCollection (from: $currentYearStartTime) @include(if: $includeCommitsCurrentYear) {
         totalCommitContributions,
       }
       reviews: contributionsCollection {
@@ -65,9 +67,6 @@ const GRAPHQL_STATS_QUERY = `
         totalCount
       }
       closedIssues: issues(states: CLOSED) {
-        totalCount
-      }
-      followers {
         totalCount
       }
       repositoryDiscussions @include(if: $includeDiscussions) {
@@ -114,6 +113,8 @@ const fetcher = (variables, token) => {
  * @param {boolean} variables.includeDiscussions Include discussions.
  * @param {boolean} variables.includeDiscussionsAnswers Include discussions answers.
  * @param {string|undefined} variables.startTime Time to start the count of total commits.
+ * @param {boolean} variables.includeCommitsCurrentYear Include commits of the current year.
+ * @param {string|undefined} variables.currentYearStartTime Time to start the count of current year commits.
  * @returns {Promise<AxiosResponse>} Axios response.
  *
  * @description This function supports multi-page fetching if the 'FETCH_MULTI_PAGE_STARS' environment variable is set to true.
@@ -124,6 +125,8 @@ const statsFetcher = async ({
   includeDiscussions,
   includeDiscussionsAnswers,
   startTime,
+  includeCommitsCurrentYear,
+  currentYearStartTime,
 }) => {
   let stats;
   let hasNextPage = true;
@@ -137,6 +140,8 @@ const statsFetcher = async ({
       includeDiscussions,
       includeDiscussionsAnswers,
       startTime,
+      includeCommitsCurrentYear,
+      currentYearStartTime,
     };
     let res = await retryer(fetcher, variables);
     if (res.data.errors) {
@@ -225,6 +230,7 @@ const totalCommitsFetcher = async (username) => {
  * @param {boolean} include_discussions Include discussions.
  * @param {boolean} include_discussions_answers Include discussions answers.
  * @param {number|undefined} commits_year Year to count total commits
+ * @param {number|undefined} commits_current_year Current year to count commits of
  * @returns {Promise<StatsData>} Stats data.
  */
 const fetchStats = async (
@@ -235,6 +241,7 @@ const fetchStats = async (
   include_discussions = false,
   include_discussions_answers = false,
   commits_year,
+  commits_current_year,
 ) => {
   if (!username) {
     throw new MissingParamError(["username"]);
@@ -247,6 +254,7 @@ const fetchStats = async (
     mergedPRsPercentage: 0,
     totalReviews: 0,
     totalCommits: 0,
+    totalCommitsCurrentYear: 0,
     totalIssues: 0,
     totalStars: 0,
     totalDiscussionsStarted: 0,
@@ -261,6 +269,10 @@ const fetchStats = async (
     includeDiscussions: include_discussions,
     includeDiscussionsAnswers: include_discussions_answers,
     startTime: commits_year ? `${commits_year}-01-01T00:00:00Z` : undefined,
+    includeCommitsCurrentYear: Boolean(commits_current_year),
+    currentYearStartTime: commits_current_year
+      ? `${commits_current_year}-01-01T00:00:00Z`
+      : undefined,
   });
 
   // Catch GraphQL errors.
@@ -293,6 +305,10 @@ const fetchStats = async (
     stats.totalCommits = await totalCommitsFetcher(username);
   } else {
     stats.totalCommits = user.commits.totalCommitContributions;
+  }
+  if (commits_current_year) {
+    stats.totalCommitsCurrentYear =
+      user.commitsCurrentYear.totalCommitContributions;
   }
 
   stats.totalPRs = user.pullRequests.totalCount;
@@ -328,12 +344,7 @@ const fetchStats = async (
   stats.rank = calculateRank({
     all_commits: include_all_commits,
     commits: stats.totalCommits,
-    prs: stats.totalPRs,
-    reviews: stats.totalReviews,
     issues: stats.totalIssues,
-    repos: user.repositories.totalCount,
-    stars: stats.totalStars,
-    followers: user.followers.totalCount,
   });
 
   return stats;

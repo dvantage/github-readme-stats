@@ -25,12 +25,7 @@ const stats = {
 stats.rank = calculateRank({
   all_commits: false,
   commits: stats.totalCommits,
-  prs: stats.totalPRs,
-  reviews: stats.totalReviews,
   issues: stats.totalIssues,
-  repos: 1,
-  stars: stats.totalStars,
-  followers: 0,
 });
 
 const data_stats = {
@@ -347,6 +342,50 @@ describe("Test /api/", () => {
     // Received SVG output should not contain string "https://tiny.one/readme-stats"
     expect(res.send.mock.calls[0][0]).not.toContain(
       "https://tiny.one/readme-stats",
+    );
+  });
+
+  it("should show commits of the current year", async () => {
+    mock
+      .onGet("https://api.github.com/search/commits?q=author:anuraghazra")
+      .reply(200, { total_count: 1000 });
+
+    const { req, res } = faker(
+      { include_all_commits: true, show: "commits_current_year" },
+      {
+        data: {
+          user: {
+            ...data_stats.data.user,
+            commitsCurrentYear: { totalCommitContributions: 150 },
+          },
+        },
+      },
+    );
+
+    await api(req, res);
+
+    const currentYear = new Date().getUTCFullYear();
+    expect(
+      JSON.parse(mock.history.post.at(-1).data).variables.currentYearStartTime,
+    ).toBe(`${currentYear}-01-01T00:00:00Z`);
+    expect(res.send).toBeCalledWith(
+      renderStatsCard(
+        {
+          ...stats,
+          totalCommits: 1000,
+          totalCommitsCurrentYear: 150,
+          rank: calculateRank({
+            all_commits: true,
+            commits: 1000,
+            issues: stats.totalIssues,
+          }),
+        },
+        {
+          include_all_commits: true,
+          commits_current_year: currentYear,
+          show: ["commits_current_year"],
+        },
+      ),
     );
   });
 });

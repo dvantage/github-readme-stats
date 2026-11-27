@@ -21,6 +21,7 @@ export type StatCardOptions = CommonOptions & {
   hide_rank: boolean;
   include_all_commits: boolean;
   commits_year: number;
+  commits_current_year: number;
   line_height: number | string;
   custom_title: string;
   disable_animations: boolean;

@@ -91,6 +91,9 @@ export default async (req, res) => {
 
   try {
     const showStats = parseArray(show);
+    const commitsCurrentYear = showStats.includes("commits_current_year")
+      ? new Date().getUTCFullYear()
+      : undefined;
     const stats = await fetchStats(
       username,
       parseBoolean(include_all_commits),
@@ -100,6 +103,7 @@ export default async (req, res) => {
       showStats.includes("discussions_started"),
       showStats.includes("discussions_answered"),
       parseInt(commits_year, 10),
+      commitsCurrentYear,
     );
 
     let cacheSeconds = clampValue(
@@ -126,6 +130,7 @@ export default async (req, res) => {
         hide_rank: parseBoolean(hide_rank),
         include_all_commits: parseBoolean(include_all_commits),
         commits_year: parseInt(commits_year, 10),
+        commits_current_year: commitsCurrentYear,
         line_height,
         title_color,
         ring_color,

@@ -43,6 +43,11 @@ const data_stats = {
 const data_year2003 = JSON.parse(JSON.stringify(data_stats));
 data_year2003.data.user.commits.totalCommitContributions = 428;
 
+const data_current_year = JSON.parse(JSON.stringify(data_stats));
+data_current_year.data.user.commitsCurrentYear = {
+  totalCommitContributions: 350,
+};
+
 const data_without_pull_requests = {
   data: {
     user: {
@@ -115,6 +120,13 @@ beforeEach(() => {
     ) {
       return [200, data_year2003];
     }
+    if (
+      req.variables &&
+      req.variables.includeCommitsCurrentYear &&
+      req.variables.currentYearStartTime === "2026-01-01T00:00:00Z"
+    ) {
+      return [200, data_current_year];
+    }
     return [
       200,
       req.query.includes("totalCommitContributions") ? data_stats : data_repo,
@@ -132,18 +144,14 @@ describe("Test fetchStats", () => {
     const rank = calculateRank({
       all_commits: false,
       commits: 100,
-      prs: 300,
-      reviews: 50,
       issues: 200,
-      repos: 5,
-      stars: 300,
-      followers: 100,
     });
 
     expect(stats).toStrictEqual({
       contributedTo: 61,
       name: "Anurag Hazra",
       totalCommits: 100,
+      totalCommitsCurrentYear: 0,
       totalIssues: 200,
       totalPRs: 300,
       totalPRsMerged: 0,
@@ -168,18 +176,14 @@ describe("Test fetchStats", () => {
     const rank = calculateRank({
       all_commits: false,
       commits: 100,
-      prs: 300,
-      reviews: 50,
       issues: 200,
-      repos: 5,
-      stars: 300,
-      followers: 100,
     });
 
     expect(stats).toStrictEqual({
       contributedTo: 61,
       name: "Anurag Hazra",
       totalCommits: 100,
+      totalCommitsCurrentYear: 0,
       totalIssues: 200,
       totalPRs: 300,
       totalPRsMerged: 0,
@@ -210,18 +214,14 @@ describe("Test fetchStats", () => {
     const rank = calculateRank({
       all_commits: true,
       commits: 1000,
-      prs: 300,
-      reviews: 50,
       issues: 200,
-      repos: 5,
-      stars: 300,
-      followers: 100,
     });
 
     expect(stats).toStrictEqual({
       contributedTo: 61,
       name: "Anurag Hazra",
       totalCommits: 1000,
+      totalCommitsCurrentYear: 0,
       totalIssues: 200,
       totalPRs: 300,
       totalPRsMerged: 0,
@@ -259,18 +259,14 @@ describe("Test fetchStats", () => {
     const rank = calculateRank({
       all_commits: true,
       commits: 1000,
-      prs: 300,
-      reviews: 50,
       issues: 200,
-      repos: 5,
-      stars: 200,
-      followers: 100,
     });
 
     expect(stats).toStrictEqual({
       contributedTo: 61,
       name: "Anurag Hazra",
       totalCommits: 1000,
+      totalCommitsCurrentYear: 0,
       totalIssues: 200,
       totalPRs: 300,
       totalPRsMerged: 0,
@@ -290,18 +286,14 @@ describe("Test fetchStats", () => {
     const rank = calculateRank({
       all_commits: false,
       commits: 100,
-      prs: 300,
-      reviews: 50,
       issues: 200,
-      repos: 5,
-      stars: 400,
-      followers: 100,
     });
 
     expect(stats).toStrictEqual({
       contributedTo: 61,
       name: "Anurag Hazra",
       totalCommits: 100,
+      totalCommitsCurrentYear: 0,
       totalIssues: 200,
       totalPRs: 300,
       totalPRsMerged: 0,
@@ -321,18 +313,14 @@ describe("Test fetchStats", () => {
     const rank = calculateRank({
       all_commits: false,
       commits: 100,
-      prs: 300,
-      reviews: 50,
       issues: 200,
-      repos: 5,
-      stars: 300,
-      followers: 100,
     });
 
     expect(stats).toStrictEqual({
       contributedTo: 61,
       name: "Anurag Hazra",
       totalCommits: 100,
+      totalCommitsCurrentYear: 0,
       totalIssues: 200,
       totalPRs: 300,
       totalPRsMerged: 0,
@@ -352,18 +340,14 @@ describe("Test fetchStats", () => {
     const rank = calculateRank({
       all_commits: false,
       commits: 100,
-      prs: 300,
-      reviews: 50,
       issues: 200,
-      repos: 5,
-      stars: 300,
-      followers: 100,
     });
 
     expect(stats).toStrictEqual({
       contributedTo: 61,
       name: "Anurag Hazra",
       totalCommits: 100,
+      totalCommitsCurrentYear: 0,
       totalIssues: 200,
       totalPRs: 300,
       totalPRsMerged: 0,
@@ -381,18 +365,14 @@ describe("Test fetchStats", () => {
     const rank = calculateRank({
       all_commits: false,
       commits: 100,
-      prs: 300,
-      reviews: 50,
       issues: 200,
-      repos: 5,
-      stars: 300,
-      followers: 100,
     });
 
     expect(stats).toStrictEqual({
       contributedTo: 61,
       name: "Anurag Hazra",
       totalCommits: 100,
+      totalCommitsCurrentYear: 0,
       totalIssues: 200,
       totalPRs: 300,
       totalPRsMerged: 0,
@@ -410,18 +390,14 @@ describe("Test fetchStats", () => {
     const rank = calculateRank({
       all_commits: false,
       commits: 100,
-      prs: 300,
-      reviews: 50,
       issues: 200,
-      repos: 5,
-      stars: 300,
-      followers: 100,
     });
 
     expect(stats).toStrictEqual({
       contributedTo: 61,
       name: "Anurag Hazra",
       totalCommits: 100,
+      totalCommitsCurrentYear: 0,
       totalIssues: 200,
       totalPRs: 300,
       totalPRsMerged: 240,
@@ -448,18 +424,52 @@ describe("Test fetchStats", () => {
     const rank = calculateRank({
       all_commits: false,
       commits: 428,
-      prs: 300,
-      reviews: 50,
       issues: 200,
-      repos: 5,
-      stars: 300,
-      followers: 100,
     });
 
     expect(stats).toStrictEqual({
       contributedTo: 61,
       name: "Anurag Hazra",
       totalCommits: 428,
+      totalCommitsCurrentYear: 0,
+      totalIssues: 200,
+      totalPRs: 300,
+      totalPRsMerged: 0,
+      mergedPRsPercentage: 0,
+      totalReviews: 50,
+      totalStars: 300,
+      totalDiscussionsStarted: 0,
+      totalDiscussionsAnswered: 0,
+      rank,
+    });
+  });
+
+  it("should get commits of the current year", async () => {
+    mock
+      .onGet("https://api.github.com/search/commits?q=author:anuraghazra")
+      .reply(200, { total_count: 1000 });
+
+    let stats = await fetchStats(
+      "anuraghazra",
+      true,
+      [],
+      false,
+      false,
+      false,
+      undefined,
+      2026,
+    );
+    const rank = calculateRank({
+      all_commits: true,
+      commits: 1000,
+      issues: 200,
+    });
+
+    expect(stats).toStrictEqual({
+      contributedTo: 61,
+      name: "Anurag Hazra",
+      totalCommits: 1000,
+      totalCommitsCurrentYear: 350,
       totalIssues: 200,
       totalPRs: 300,
       totalPRsMerged: 0,
@@ -481,18 +491,14 @@ describe("Test fetchStats", () => {
     const rank = calculateRank({
       all_commits: false,
       commits: 100,
-      prs: 0,
-      reviews: 50,
       issues: 200,
-      repos: 5,
-      stars: 300,
-      followers: 100,
     });
 
     expect(stats).toStrictEqual({
       contributedTo: 61,
       name: "Anurag Hazra",
       totalCommits: 100,
+      totalCommitsCurrentYear: 0,
       totalIssues: 200,
       totalPRs: 0,
       totalPRsMerged: 0,
